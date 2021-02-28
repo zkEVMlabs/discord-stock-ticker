@@ -1,33 +1,29 @@
 '''Yahoo Finance Helpers'''
 from requests import get
 import aiohttp
+import asyncio
 
 
 YAHOO_URL = 'https://query1.finance.yahoo.com/v10/finance/'
-
 HEADERS = {
     'User-Agent': 'Mozilla/5.0'
 }
 
 
-def get_stock_price(ticker: str) -> dict:
+async def get_stock_price_async(ticker: str) -> dict:
     '''
     Get a live stock price from YF API
     '''
 
-    resp = get(YAHOO_URL + f'quoteSummary/{ticker}?modules=price', headers=HEADERS)
+    try:
+        timeout = aiohttp.ClientTimeout(total=5)
 
-    return resp.json()
+        async with aiohttp.ClientSession(timeout=timeout) as session:
 
+            async with session.get(YAHOO_URL + f'quoteSummary/{ticker}?modules=price') as response:
 
-async def get_stock_price_async(ticker: str):
-    '''
-    Get a live stock price from YF API
-    '''
-
-    async with aiohttp.ClientSession() as session:
-
-        async with session.get(YAHOO_URL + f'quoteSummary/{ticker}?modules=price') as response:
-
-            assert 200 == response.status, response.reason
-            return await response.json()
+                assert 200 == response.status, response.reason
+                return await response.json()
+    except asyncio.TimeoutError as e:
+        print(f'Unable to get yahoo prices: {e}')
+        return {}
